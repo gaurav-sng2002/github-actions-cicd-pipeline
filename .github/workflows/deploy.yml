@@ -1,0 +1,36 @@
+name: Deploy (Staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+      image_tag:
+        description: "Docker image tag"
+        required: true
+        default: latest
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+      - name: Deploy (simulation)
+        run: |
+          echo "Deploying ghcr.io/${{ github.repository }}:${{ inputs.image_tag }} to ${{ inputs.environment }}"
+          echo "1. docker pull"
+          echo "2. docker compose up -d"
+          echo "3. docker system prune -f"
+          echo "4. curl -f http://SERVER/health"
+          echo "[OK] Simulation complete"
