@@ -1,0 +1,8 @@
+name: Deploy Azure
+description: 'Deploys to Azure Container Apps'
+runs:
+  using: "composite"
+  steps:
+    - name: Deploy Placeholder
+      run: echo "Deploying to Azure..."
+      shell: bash

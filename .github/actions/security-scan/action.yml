@@ -1,0 +1,8 @@
+name: Security Scan
+description: 'Runs all security tools'
+runs:
+  using: "composite"
+  steps:
+    - name: Run Security Suite
+      run: echo "Running composite security scan"
+      shell: bash

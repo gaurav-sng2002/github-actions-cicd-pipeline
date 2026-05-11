@@ -1,36 +1,66 @@
-name: Deploy (Staging)
+name: Multi-Cloud Deployment
 
 on:
   workflow_dispatch:
     inputs:
-      environment:
-        description: "Target environment"
+      target:
+        description: 'Deployment Target'
         required: true
-        default: staging
+        default: 'aws'
         type: choice
-        options: [staging, production]
-      image_tag:
-        description: "Docker image tag"
+        options:
+          - aws
+          - gcp
+          - azure
+          - vercel
+          - flyio
+          - kubernetes
+      environment:
+        description: 'Environment to deploy to'
         required: true
-        default: latest
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+  release:
+    types: [published]
 
 jobs:
   deploy:
+    name: Deploy to ${{ inputs.target || 'aws' }}
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
-    concurrency:
-      group: deploy-${{ inputs.environment }}
-      cancel-in-progress: false
+    environment: ${{ inputs.environment || 'production' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: webfactory/ssh-agent@v0.9.0
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to AWS
+        if: ${{ (inputs.target || 'aws') == 'aws' }}
+        uses: ./.github/actions/deploy-aws
         with:
-          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
-      - name: Deploy (simulation)
-        run: |
-          echo "Deploying ghcr.io/${{ github.repository }}:${{ inputs.image_tag }} to ${{ inputs.environment }}"
-          echo "1. docker pull"
-          echo "2. docker compose up -d"
-          echo "3. docker system prune -f"
-          echo "4. curl -f http://SERVER/health"
-          echo "[OK] Simulation complete"
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Deploy to GCP
+        if: ${{ inputs.target == 'gcp' }}
+        uses: ./.github/actions/deploy-gcp
+
+      - name: Deploy to Azure
+        if: ${{ inputs.target == 'azure' }}
+        uses: ./.github/actions/deploy-azure
+
+      - name: Notify on Success
+        if: success()
+        uses: ./.github/actions/notify
+        with:
+          status: success
+          slack-webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+      - name: Notify on Failure
+        if: failure()
+        uses: ./.github/actions/notify
+        with:
+          status: failure
+          slack-webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}

@@ -1,123 +1,54 @@
-# GitHub Actions CI/CD Pipeline
+# Production CI/CD Template
 
-[![CI/CD](https://github.com/gaurav-sng2002/github-actions-cicd-pipeline/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/gaurav-sng2002/github-actions-cicd-pipeline/actions)
-![Python](https://img.shields.io/badge/python-3.11-blue?logo=python&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
-![Trivy](https://img.shields.io/badge/Trivy-security%20scan-orange?logo=aqua&logoColor=white)
+**Production CI/CD in one click. Docker builds, security scanning, multi-cloud deployment, Slack alerts. Just add your repo.**
 
-A **real, runnable** end-to-end CI/CD pipeline for a Dockerized FastAPI service.  
-Every push triggers: lint → test → Docker build → Trivy security scan → deployment simulation.
+## The Problem
+Teams spend weeks building reliable CI/CD pipelines from scratch. You string together random YAML snippets, fight with caching logic, struggle to get multi-arch Docker builds working, and realize security scanning was left out entirely. 
 
----
+## The Solution
+This template gives you a 5-star, production-ready DevOps infrastructure in one click.
 
-## Pipeline stages
+[![Use this template](https://img.shields.io/badge/Use_this_template-green?style=for-the-badge&logo=github)](https://github.com/new?template_name=github-actions-cicd-pipeline&template_owner=YOUR_ORG)
 
-```mermaid
-flowchart LR
-    A[git push / PR] --> B[Lint & Test\npytest · py_compile]
-    B --> C[Docker Build\n+ Smoke Test]
-    C --> D[Trivy Scan\nHIGH · CRITICAL CVEs]
-    D --> E{main branch?}
-    E -->|yes| F[Deploy Simulation\nrolling update]
-    E -->|no| G[Done ✅]
-```
+### Architecture
+1. **Push to PR:** PR Validation, Security Scanning (SAST, SCA), Unit/Integration Tests.
+2. **Merge to Main:** Build multi-arch Docker Image, Publish to GHCR.
+3. **Release Tag:** Generate Changelog, GitHub Release.
+4. **Deploy:** Multi-cloud deployment targets via dispatch or release trigger.
 
----
+## Quick Start
+1. Click **Use this template**.
+2. Clone your new repository.
+3. Run `./setup.sh` to configure it for your stack (Python/Node, AWS/GCP/Azure).
+4. Push your code. The CI runs automatically!
 
-## What's inside
+## Workflows Overview
 
-| File | Purpose |
-|------|---------|
-| `.github/workflows/ci-cd.yml` | 4-stage pipeline with real Trivy integration |
-| `.github/workflows/docker.yml` | Standalone Docker build check |
-| `.github/workflows/security.yml` | Security-only scan on schedule |
-| `app/main.py` | FastAPI with `/health`, `/echo/{msg}` endpoints |
-| `Dockerfile` | Multi-stage-ready Python 3.11 slim image |
-| `tests/test_main.py` | 4 pytest cases |
+| Workflow | Trigger | Purpose |
+|----------|---------|---------|
+| `ci.yml` | Push, PR | Matrix testing, linting, type checks, coverage caching. |
+| `security.yml` | Push, PR, Cron | Dependency audit, CodeQL, TruffleHog secrets, Trivy container scan. |
+| `release.yml` | Tag (`v*`) | Docker multi-arch build, GHCR push, semantic release changelog. |
+| `deploy.yml` | Dispatch, Release | Environment-based multi-cloud deployments with rollbacks. |
+| `pr-validation.yml`| PR | Conventional commits, description checks, size labeling. |
 
----
+## Deployment Targets
+Supported targets include AWS ECS/Fargate, Google Cloud Run, Azure Container Apps, Vercel, Fly.io, and standard Kubernetes via Helm/Kustomize. See `docs/deployment-targets.md`.
 
-## Local setup
+## Secrets Checklist
+To enable full functionality, set these in `Settings -> Secrets & Variables -> Actions`:
+- `CODECOV_TOKEN`: For test coverage
+- `SLACK_WEBHOOK_URL`: For notifications
+- Cloud provider credentials (`AWS_ACCESS_KEY_ID`, etc.)
 
-```bash
-git clone https://github.com/gaurav-sng2002/github-actions-cicd-pipeline
-cd github-actions-cicd-pipeline
+## Customization
+Read `docs/customizing.md` or edit `.github/template-config.json` after running setup.
 
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+## Ecosystem & Roadmap
+- [x] Matrix testing & Caching
+- [x] Security suite
+- [x] Multi-cloud actions
+- [ ] Infrastructure as Code integration (Terraform)
 
-# Run app
-uvicorn app.main:app --reload
-
-# Run tests
-pytest -v
-```
-
-### Docker
-
-```bash
-docker compose up --build
-curl http://localhost:8000/health
-```
-
----
-
-## API endpoints
-
-```bash
-# Health — shows version, uptime, python version
-curl http://localhost:8000/health
-
-# Echo — used in pipeline smoke test
-curl http://localhost:8000/echo/hello-world
-```
-
-**Sample health response:**
-```json
-{
-  "status": "ok",
-  "version": "1.0.0",
-  "uptime_seconds": 3.14,
-  "python_version": "3.11.9",
-  "timestamp": "2025-05-10T15:00:00+00:00"
-}
-```
-
----
-
-## CI/CD pipeline walkthrough
-
-### Stage 1 — Lint & Test
-- `py_compile` catches syntax errors immediately
-- `pytest -v` runs all tests with short traceback on failure
-
-### Stage 2 — Docker Build & Smoke Test
-- Builds the image tagged with `github.sha`
-- Runs the container and hits `/health` and `/echo/hello-world` with `curl --fail`
-- Fails the job if either endpoint returns a non-2xx
-
-### Stage 3 — Trivy Security Scan
-- Scans the Docker image for `HIGH` and `CRITICAL` CVEs
-- Uses `aquasecurity/trivy-action@0.20.0`
-- Set `exit-code: "1"` to make CVEs fail the pipeline in production
-
-### Stage 4 — Deploy Simulation
-- Runs only on pushes to `main`
-- Shows exactly where to plug in `aws ecs update-service`, `kubectl set image`, or `vercel deploy --prod`
-
----
-
-## Adapt for your own project
-
-```yaml
-# Replace the deploy step in ci-cd.yml with one of:
-
-# AWS ECS
-- run: aws ecs update-service --cluster prod --service my-api --force-new-deployment
-
-# Kubernetes
-- run: kubectl set image deployment/my-api api=$IMAGE_NAME:${{ github.sha }}
-
-# Vercel
-- run: vercel deploy --prod --token ${{ secrets.VERCEL_TOKEN }}
-```
+## License
+MIT

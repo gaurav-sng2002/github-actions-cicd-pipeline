@@ -1,0 +1,21 @@
+name: Notify
+description: 'Sends notifications to Slack/Discord/Teams'
+inputs:
+  status:
+    description: 'Status of the workflow (success/failure)'
+    required: true
+  slack-webhook-url:
+    description: 'Slack webhook URL'
+    required: false
+runs:
+  using: "composite"
+  steps:
+    - name: Send Slack Notification
+      if: ${{ inputs.slack-webhook-url != '' }}
+      run: |
+        EMOJI="🚀"
+        if [ "${{ inputs.status }}" == "failure" ]; then EMOJI="❌"; fi
+        if [ "${{ inputs.status }}" == "success" ]; then EMOJI="✅"; fi
+        
+        curl -X POST -H 'Content-type: application/json'         --data "{\"text\":\"${EMOJI} Workflow ${{ github.workflow }} finished with status: ${{ inputs.status }}\"}"         ${{ inputs.slack-webhook-url }}
+      shell: bash

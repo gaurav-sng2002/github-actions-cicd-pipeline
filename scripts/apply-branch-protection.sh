@@ -1,0 +1,1 @@
+#!/bin/bash\necho 'Applying protection...'\n

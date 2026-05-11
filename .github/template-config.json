@@ -1,0 +1,5 @@
+{
+  "project_name": "my-awesome-app",
+  "language": "python",
+  "deployment_target": "aws"
+}

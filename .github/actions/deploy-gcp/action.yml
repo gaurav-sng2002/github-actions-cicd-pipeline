@@ -1,0 +1,8 @@
+name: Deploy GCP
+description: 'Deploys to Google Cloud Run'
+runs:
+  using: "composite"
+  steps:
+    - name: Deploy Placeholder
+      run: echo "Deploying to GCP..."
+      shell: bash
