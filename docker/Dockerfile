@@ -1,11 +1,11 @@
 # Stage 1: Builder
-FROM python:3.11-slim as builder
+FROM python:3.14-slim as builder
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --user -r requirements.txt
 
 # Stage 2: Runtime
-FROM python:3.11-slim as runtime
+FROM python:3.14-slim as runtime
 WORKDIR /app
 COPY --from=builder /root/.local /root/.local
 COPY src/ ./src/
@@ -16,7 +16,7 @@ USER appuser
 CMD ["python", "src/main.py"]
 
 # Stage 3: Dev
-FROM python:3.11-slim as dev
+FROM python:3.14-slim as dev
 WORKDIR /app
 COPY requirements.txt requirements-dev.txt* ./
 RUN pip install -r requirements.txt &&     if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
